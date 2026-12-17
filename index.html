@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10172b">
+  <title>ИнфоМарафон — командная игра</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">И</div><div><div class="brand-title">ИНФОМАРАФОН</div><div class="brand-subtitle">Командная игра по информатике</div></div></div>
+      <div class="top-actions">
+        <button class="btn btn-ghost" id="soundToggle" title="Включить или выключить звуки">🔊 Звук: выкл.</button>
+        <button class="btn btn-ghost" id="fullscreenBtn">⛶ На весь экран</button>
+        <button class="btn btn-ghost" id="settingsBtn">⚙ Настройки</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="setupScreen" class="setup-screen">
+        <div class="setup-card">
+          <div class="eyebrow">ПОДГОТОВКА К ИГРЕ</div>
+          <h1>Готовы к <span>ИнфоМарафону?</span></h1>
+          <p class="lead">Выберите команды и отправляйтесь к финишу. Вопросы, броски кубика и перемещения контролирует учитель.</p>
+          <div class="setup-grid">
+            <label class="field">Количество команд
+              <select id="teamCount"><option value="2">2 команды</option><option value="3">3 команды</option></select>
+            </label>
+            <label class="field">Длина маршрута
+              <select id="trackLength"><option value="30">Короткая — 30 клеток</option><option value="36" selected>Стандартная — 36 клеток</option><option value="42">Длинная — 42 клетки</option></select>
+            </label>
+          </div>
+          <div id="teamNames" class="team-name-fields"></div>
+          <div class="setup-note">Можно изменить названия команд. Цвета фишек назначаются автоматически.</div>
+          <button class="btn btn-primary btn-large" id="startBtn">Начать игру <span>→</span></button>
+        </div>
+        <div class="setup-aside">
+          <div class="aside-orbit">⌘</div>
+          <div class="aside-label">ДУМАЙ · ОБСУЖДАЙ · ОТВЕЧАЙ</div>
+          <div class="aside-big">Каждый ход —<br>новый вызов.</div>
+          <div class="aside-small">Доберитесь до финиша быстрее соперников, но не попадитесь в ловушки.</div>
+        </div>
+      </section>
+
+      <section id="gameScreen" class="game-screen hidden">
+        <div class="game-heading">
+          <div><div class="eyebrow">ИГРОВОЕ ПОЛЕ</div><h1>Путь к знаниям</h1></div>
+          <div class="turn-indicator"><span class="pulse"></span><span id="turnLabel">Ход команды</span></div>
+        </div>
+        <div class="game-layout">
+          <section class="board-panel">
+            <div class="board-topline"><span>СТАРТ</span><span class="board-hint">Нажмите «Бросить кубик», чтобы сделать ход</span><span>ФИНИШ</span></div>
+            <div id="board" class="board" aria-label="Игровое поле"></div>
+            <div class="legend">
+              <span><i class="legend-dot question"></i>Вопрос</span>
+              <span><i class="legend-dot boost"></i>Ускорение</span>
+              <span><i class="legend-dot trap"></i>Ловушка</span>
+              <span><i class="legend-dot bonus"></i>Бонус</span>
+              <span><i class="legend-dot challenge"></i>Испытание</span>
+            </div>
+          </section>
+          <aside class="control-panel">
+            <div class="dice-card">
+              <div class="panel-label">ТЕКУЩИЙ ХОД</div>
+              <div class="active-team" id="activeTeam"><span class="team-color"></span><strong>Команда 1</strong></div>
+              <div class="dice-wrap"><div class="dice" id="dice">—</div><div class="dice-caption" id="diceCaption">Кубик готов</div></div>
+              <button class="btn btn-primary roll-btn" id="rollBtn">🎲 Бросить кубик</button>
+              <div class="roll-result" id="rollResult">Ожидаем бросок</div>
+            </div>
+            <div class="teams-card"><div class="panel-label">КОМАНДЫ</div><div id="teamScores"></div></div>
+            <div class="history-card"><div class="panel-label">ИСТОРИЯ ХОДОВ</div><div id="history" class="history-list"><div class="history-empty">Здесь появятся результаты ходов.</div></div></div>
+            <div class="bottom-actions"><button class="btn btn-ghost" id="newGameBtn">↻ Новая игра</button><button class="btn btn-ghost" id="helpBtn">? Правила</button></div>
+          </aside>
+        </div>
+      </section>
+    </main>
+    <footer>ИНФОМАРАФОН <span>·</span> Игра для урока информатики</footer>
+  </div>
+
+  <div class="modal-backdrop hidden" id="questionModal">
+    <div class="modal question-modal">
+      <div class="modal-top"><span class="modal-kicker" id="questionKicker">ВОПРОС</span><button class="icon-btn" id="closeQuestion" aria-label="Закрыть">×</button></div>
+      <div class="question-team" id="questionTeam"></div>
+      <h2 id="questionText">Текст вопроса</h2>
+      <div id="answerOptions" class="answer-options"></div>
+      <div id="teacherControls" class="teacher-controls">
+        <div class="teacher-prompt">Команда дала ответ. Оцени его:</div>
+        <div class="judge-buttons"><button class="btn btn-success" id="correctBtn">✓ Ответ верный</button><button class="btn btn-danger" id="wrongBtn">✕ Ответ неверный</button></div>
+        <button class="text-btn" id="showAnswerBtn">Показать правильный ответ</button>
+        <div id="answerReveal" class="answer-reveal hidden"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="specialModal">
+    <div class="modal special-modal">
+      <div class="modal-top"><span class="modal-kicker" id="specialKicker">ОСОБОЕ СОБЫТИЕ</span><button class="icon-btn" id="closeSpecial">×</button></div>
+      <div class="special-icon" id="specialIcon">⚡</div>
+      <h2 id="specialTitle">Ускорение!</h2>
+      <p id="specialText"></p>
+      <div id="specialAnswer" class="special-answer hidden"></div>
+      <div class="teacher-controls">
+        <div class="teacher-prompt">Оцени ответ команды:</div>
+        <div class="judge-buttons"><button class="btn btn-success" id="specialCorrect">✓ Верно</button><button class="btn btn-danger" id="specialWrong">✕ Неверно</button></div>
+        <button class="text-btn" id="specialRevealBtn">Показать правильный ответ</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="settingsModal">
+    <div class="modal settings-modal">
+      <div class="modal-top"><span class="modal-kicker">НАСТРОЙКИ ИГРЫ</span><button class="icon-btn" id="closeSettings">×</button></div>
+      <h2>Параметры партии</h2>
+      <p class="muted">Настройки действуют в текущей игре.</p>
+      <label class="toggle-row"><span>Перемешивать вопросы</span><input type="checkbox" id="shuffleQuestions" checked></label>
+      <label class="toggle-row"><span>Показывать варианты ответа</span><input type="checkbox" id="showOptions" checked></label>
+      <label class="toggle-row"><span>Завершать ход при неверном ответе</span><input type="checkbox" id="wrongEndsTurn" checked></label>
+      <div class="settings-actions"><button class="btn btn-primary" id="saveSettings">Сохранить</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="helpModal">
+    <div class="modal settings-modal">
+      <div class="modal-top"><span class="modal-kicker">ПРАВИЛА</span><button class="icon-btn" id="closeHelp">×</button></div>
+      <h2>Как играть</h2>
+      <ol class="rules-list">
+        <li>Команды ходят по очереди. Учитель нажимает кнопку броска кубика.</li>
+        <li>Фишка перемещается на выпавшее число клеток.</li>
+        <li>На обычной клетке открывается вопрос. Учитель оценивает ответ кнопками «Верный» или «Неверный».</li>
+        <li>Верный ответ закрепляет команду на клетке. При ошибке команда возвращается на прежнюю позицию.</li>
+        <li>Ускорение даёт шанс продвинуться вперёд, ловушка может отбросить назад, бонус даёт дополнительный бросок.</li>
+        <li>Испытание — сложный вопрос. Верный ответ приносит дополнительное продвижение.</li>
+        <li>Побеждает команда, первой достигшая финиша.</li>
+      </ol>
+      <p class="muted">Учитель является ведущим: ученики обсуждают задания устно, а все действия на сайте выполняет учитель.</p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="winnerModal">
+    <div class="modal winner-modal"><div class="winner-confetti">✦ ✧ ✦</div><div class="eyebrow">ИГРА ОКОНЧЕНА</div><h2 id="winnerTitle">Победила команда!</h2><p id="winnerText"></p><button class="btn btn-primary btn-large" id="winnerNewGame">Сыграть ещё раз</button></div>
+  </div>
+  <script src="js/questions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
